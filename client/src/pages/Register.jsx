@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { STATES, GSTIN_REGEX } from '../utils/constants';
+import AuthShell from '../components/AuthShell';
 
 export default function Register() {
   const { user, register } = useAuth();
@@ -18,15 +19,15 @@ export default function Register() {
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  // Client-side validation for fast feedback. The server validates again (never trust the client).
+  // Client-side checks give fast feedback. The server validates again.
   const validate = () => {
     const e = {};
-    if (!form.name.trim()) e.name = 'Name is required';
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = 'Enter a valid email';
-    if (form.password.length < 8) e.password = 'Minimum 8 characters';
-    if (!form.businessName.trim()) e.businessName = 'Business name is required';
-    if (!form.state) e.state = 'Select your state';
-    if (form.gstin && !GSTIN_REGEX.test(form.gstin.toUpperCase())) e.gstin = 'Invalid GSTIN format';
+    if (!form.name.trim()) e.name = 'Enter your name';
+    if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = 'Enter a valid e-mail';
+    if (form.password.length < 8) e.password = 'Use at least 8 characters';
+    if (!form.businessName.trim()) e.businessName = 'Enter your business name';
+    if (!form.state) e.state = 'Choose the state you sell from';
+    if (form.gstin && !GSTIN_REGEX.test(form.gstin.toUpperCase())) e.gstin = 'GSTIN should look like 23ABCDE1234F1Z5';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -38,7 +39,7 @@ export default function Register() {
     setSubmitting(true);
     try {
       await register(form);
-      toast.show('Account created!');
+      toast.show('Account created');
       navigate('/');
     } catch (err) {
       setApiError(getErrorMessage(err));
@@ -56,27 +57,28 @@ export default function Register() {
   );
 
   return (
-    <div className="auth-page">
-      <form className="card auth-card wide" onSubmit={onSubmit} noValidate>
-        <h1 className="brand">Bill<span>Sutra</span></h1>
-        <p className="muted">Create your business account</p>
+    <AuthShell>
+      <form className="auth-form wide" onSubmit={onSubmit} noValidate>
+        <div className="brand auth-mobile-brand">Bill<span>Sutra</span></div>
+        <h2>Create your account</h2>
+        <p className="muted">Your state decides whether invoices charge CGST + SGST or IGST.</p>
         {apiError && <div className="alert alert-error">{apiError}</div>}
         {field('name', 'Your name')}
-        {field('email', 'Email', 'email', { autoComplete: 'email' })}
+        {field('email', 'E-mail', 'email', { autoComplete: 'email' })}
         {field('password', 'Password', 'password', { autoComplete: 'new-password' })}
         {field('businessName', 'Business name')}
         <label>
           State
           <select name="state" value={form.state} onChange={onChange}>
-            <option value="">Select state…</option>
+            <option value="">Choose a state…</option>
             {STATES.map((s) => <option key={s}>{s}</option>)}
           </select>
           {errors.state && <span className="field-error">{errors.state}</span>}
         </label>
-        {field('gstin', 'GSTIN (optional)', 'text', { placeholder: '27ABCDE1234F1Z5', maxLength: 15 })}
-        <button className="btn btn-primary btn-block" disabled={submitting}>{submitting ? 'Creating…' : 'Register'}</button>
-        <p className="muted center">Already registered? <Link to="/login">Login</Link></p>
+        {field('gstin', 'GSTIN (optional)', 'text', { placeholder: '23ABCDE1234F1Z5', maxLength: 15 })}
+        <button className="btn btn-primary btn-block" disabled={submitting}>{submitting ? 'Creating account…' : 'Create account'}</button>
+        <p className="muted auth-switch">Already registered? <Link to="/login">Sign in</Link></p>
       </form>
-    </div>
+    </AuthShell>
   );
 }
